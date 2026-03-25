@@ -26,7 +26,7 @@ net.setInputSwapRB(True)
 net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
 net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
 
-frame_queue = Queue(maxsize=3)
+
 
 
 def capture_frames(cap,frame_queue, stop_event):
@@ -63,7 +63,7 @@ def detect_proc(frame_queue, proc_queue, stop_event):
     while not stop_event.is_set():
         
         
-        frame = frame_queue.get(timeout=0.3)
+        frame = frame_queue.get(timeout=3.0)
 
         # Детекция
         classes, confidences, boxes = net.detect(frame, confThreshold=CONF_THRESHOLD)
@@ -88,7 +88,7 @@ def detect_proc(frame_queue, proc_queue, stop_event):
 def encode_frames(proc_queue, encoded_queue, stop_event):
     while not stop_event.is_set():
         try:
-            frame = proc_queue.get(timeout=0.5)
+            frame = proc_queue.get(timeout=3.0)
         except Empty:
             continue
 
