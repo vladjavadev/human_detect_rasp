@@ -1,5 +1,4 @@
 import cv2
-# import pyttsx3
 import threading  
 import time 
 import socket
@@ -19,10 +18,11 @@ net.setInputSwapRB(True)
 target_classes = {1: "Human", 17: "Cat", 77: "Phone", 84: "Book"}
 #Можна додати  собак......
 
-HOST = 'localhost'
+# HOST = 'localhost'
+HOST = '0.0.0.0'
 PORT = 5001
-# STREAM_URL = "http://192.168.1.101:81/stream"
-STREAM_URL = 0
+STREAM_URL = "http://192.168.1.101:81/stream"
+# STREAM_URL = 0
 JPEG_QUALITY = 20
 CONF_THRESHOLD = 0.5
 PERSON_CLASS_ID = 1

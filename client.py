@@ -7,8 +7,8 @@ import pyttsx3
 import threading  
 from queue import Queue, Empty    
 
-# server_ip = "192.168.1.100"
-server_ip = "localhost"
+server_ip = "192.168.1.100"
+# server_ip = "localhost"
 speech_queue = Queue(maxsize=5)
 stop_event = threading.Event()
 
