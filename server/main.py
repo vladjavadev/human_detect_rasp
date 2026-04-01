@@ -1,5 +1,5 @@
 import cv2
-import pyttsx3
+# import pyttsx3
 import threading  
 import time 
 import socket
@@ -36,23 +36,6 @@ speech_delay = 5  # Пауза між фразами (5 секунд)
 
 cap = cv2.VideoCapture(STREAM_URL)
 
-
-def voice_output(speech_queue, stop_event):
-    engine = pyttsx3.init()
-    engine.setProperty('rate', 160)
-    engine.startLoop(False)  # не блокирует
-    
-    while not stop_event.is_set():
-        try:
-            text = speech_queue.get(timeout=1.0)
-            if text:
-                engine.say(text)
-                engine.iterate()  # один шаг цикла
-        except Empty:
-            engine.iterate()  # продолжаем цикл даже без текста
-            continue
-    
-    engine.stop()
 
     
 
@@ -153,6 +136,12 @@ def encode_frames(proc_queue, encoded_queue, stop_event):
         encoded_queue.put(encoded)
 
 
+def send_message(conn, msg_type, payload: bytes):
+    # msg_type: b'IMG' или b'TXT'
+    size = struct.pack(">I", len(payload))
+    conn.sendall(msg_type + size + payload)
+
+
 def handle_client(conn, addr):
     print(f"[+] Client connected: {addr}")
 
@@ -166,11 +155,11 @@ def handle_client(conn, addr):
     t1 = threading.Thread(target=capture_frames, args=(cap, frame_queue, stop_event), daemon=True)
     t2 = threading.Thread(target=detect_proc, args=(frame_queue, proc_queue, speech_queue, stop_event), daemon=True)
     t3 = threading.Thread(target=encode_frames, args=(proc_queue, encoded_queue, stop_event), daemon=True)
-    t4 = threading.Thread(target=voice_output, args=(speech_queue,stop_event), daemon=True)
+
+    
     t1.start()
     t2.start()
     t3.start()
-    t4.start()
     
     try:
         while not stop_event.is_set():
@@ -178,17 +167,17 @@ def handle_client(conn, addr):
                 data = encoded_queue.get(timeout=2.0)
             except Empty:
                 continue
-
-            size = struct.pack(">I", len(data))
             try:
-                conn.sendall(size + data)
+                
+                send_message(conn, b'IMG', data)
+                speech_text = speech_queue.get_nowait().encode('utf-8') if not speech_queue.empty() else b''
+                send_message(conn, b'TXT', speech_text )
             except (BrokenPipeError, ConnectionResetError, OSError):
                 print(f"[-] Client disconnected: {addr}")
                 break
     finally:
         stop_event.set()   # сигнал остановить потоки
         conn.close()
-        cap.release()
         print(f"[*] Threads for {addr} stopped.")
 
 
@@ -212,6 +201,7 @@ def main():
     except KeyboardInterrupt:
         print("\n[*] Shutting down...")
     finally:
+        cap.release()
         server_socket.close()
 
 
